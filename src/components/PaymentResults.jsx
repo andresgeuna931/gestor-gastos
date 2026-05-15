@@ -4,60 +4,7 @@ import { CheckCircle, XCircle, Clock, ArrowRight } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 export function PaymentSuccess() {
-    const [searchParams] = useSearchParams()
     const navigate = useNavigate()
-    const [updating, setUpdating] = useState(true)
-    const [activated, setActivated] = useState(false)
-
-    useEffect(() => {
-        const updateSubscription = async () => {
-            // Intentar obtener datos de la URL primero
-            let userId = searchParams.get('userId')
-            let plan = searchParams.get('plan')
-
-            // Si no hay datos en URL, buscar en localStorage (fallback para links de MP)
-            if (!userId || !plan) {
-                try {
-                    const pending = localStorage.getItem('pending_subscription')
-                    if (pending) {
-                        const data = JSON.parse(pending)
-                        userId = data.userId
-                        plan = data.plan
-                        // Limpiar localStorage después de usarlo
-                        localStorage.removeItem('pending_subscription')
-                    }
-                } catch (e) {
-                    console.error('Error leyendo pending_subscription:', e)
-                }
-            }
-
-            if (userId && plan) {
-                const expiresAt = new Date()
-                if (plan === 'yearly') {
-                    expiresAt.setFullYear(expiresAt.getFullYear() + 1)
-                } else {
-                    expiresAt.setMonth(expiresAt.getMonth() + 1)
-                }
-
-                const { error } = await supabase
-                    .from('user_subscriptions')
-                    .update({
-                        status: 'active',
-                        plan: plan,
-                        expires_at: expiresAt.toISOString(),
-                        updated_at: new Date().toISOString()
-                    })
-                    .eq('user_id', userId)
-
-                if (!error) {
-                    setActivated(true)
-                }
-            }
-            setUpdating(false)
-        }
-
-        updateSubscription()
-    }, [searchParams])
 
     return (
         <div className="min-h-screen flex items-center justify-center p-4">
@@ -65,9 +12,7 @@ export function PaymentSuccess() {
                 <CheckCircle className="w-20 h-20 text-green-400 mx-auto mb-4" />
                 <h1 className="text-2xl font-bold text-white mb-2">¡Pago exitoso!</h1>
                 <p className="text-gray-400 mb-6">
-                    {activated
-                        ? 'Tu suscripción está activa. Ya podés usar todas las funciones.'
-                        : 'Tu pago fue recibido. Si ya tenés cuenta, tu suscripción se activará automáticamente.'}
+                    Tu suscripción está siendo procesada. En unos instantes se activará automáticamente y podrás acceder a todas las funciones.
                 </p>
                 <button
                     onClick={() => navigate('/')}

@@ -2,11 +2,7 @@ import { useState } from 'react'
 import { CreditCard, Check, Zap, Shield, ArrowLeft, Loader2, ExternalLink } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-// Links de pago de MercadoPago
-const PAYMENT_LINKS = {
-    monthly: 'https://mpago.li/2sT2RYt',
-    yearly: 'https://mpago.li/1gZbuY3'
-}
+
 
 const PLANS = [
     {
@@ -48,21 +44,32 @@ export default function SubscriptionPage({ user, onBack, onSubscribed }) {
     const handleSubscribe = async (planId) => {
         setLoading(planId)
 
-        // Guardar en localStorage para después validar el pago
-        localStorage.setItem('pending_subscription', JSON.stringify({
-            userId: user.id,
-            email: user.email,
-            plan: planId,
-            timestamp: Date.now()
-        }))
+        try {
+            const response = await fetch('/api/create-subscription', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    plan: planId,
+                    userId: user.id
+                })
+            })
 
-        // Abrir link de pago en nueva pestaña
-        const paymentLink = PAYMENT_LINKS[planId]
-        if (paymentLink) {
-            window.open(paymentLink, '_blank')
+            const data = await response.json()
+
+            if (data.init_point) {
+                // Abrir link de suscripción en nueva pestaña
+                window.open(data.init_point, '_blank')
+            } else {
+                throw new Error(data.error || 'No se pudo generar el link de pago')
+            }
+        } catch (error) {
+            console.error('Error:', error)
+            alert('❌ ' + error.message)
+        } finally {
+            setLoading(null)
         }
-
-        setLoading(null)
     }
 
     return (
